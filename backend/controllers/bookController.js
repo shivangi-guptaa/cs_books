@@ -30,10 +30,28 @@ exports.addBook = async (req, res) => {
   }
 };
 
-// 📖 GET ALL BOOKS
+// 📖 GET ALL BOOKS (supports title, author, category filters)
 exports.getAllBooks = async (req, res) => {
   try {
-    const [books] = await pool.query("SELECT * FROM books ORDER BY book_id DESC");
+    const { title, author, category } = req.query;
+    let sql = "SELECT * FROM books WHERE 1=1";
+    const params = [];
+
+    if (title) {
+      sql += " AND title LIKE ?";
+      params.push(`%${title}%`);
+    }
+    if (author) {
+      sql += " AND author LIKE ?";
+      params.push(`%${author}%`);
+    }
+    if (category) {
+      sql += " AND category LIKE ?";
+      params.push(`%${category}%`);
+    }
+
+    sql += " ORDER BY book_id DESC";
+    const [books] = await pool.query(sql, params);
     res.json(books);
   } catch (err) {
     console.error("❌ Error fetching books:", err);
@@ -75,5 +93,17 @@ exports.deleteBook = async (req, res) => {
   } catch (err) {
     console.error("❌ Error deleting book:", err);
     res.status(500).json({ message: "Server error while deleting book" });
+  }
+};
+
+// 📂 GET ALL UNIQUE CATEGORIES (for filters)
+exports.getAllCategories = async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT DISTINCT category FROM books WHERE category IS NOT NULL");
+    const categories = rows.map((r) => r.category);
+    res.json(categories);
+  } catch (err) {
+    console.error("❌ Error fetching categories:", err);
+    res.status(500).json({ message: "Server error while fetching categories" });
   }
 };

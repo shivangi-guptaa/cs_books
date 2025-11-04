@@ -1,83 +1,101 @@
 import React, { useEffect, useState } from "react";
-import API from "../api";
+import axios from "axios";
 import { Link } from "react-router-dom";
 
 export default function Books() {
   const [books, setBooks] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [filters, setFilters] = useState({ title: "", author: "", category: "" });
 
-  // ✅ Fetch books from backend
+  // 🔹 Fetch Books with Filters
+  const fetchBooks = async (filters = {}) => {
+    try {
+      const query = new URLSearchParams(filters).toString();
+      const res = await axios.get(`http://localhost:5000/api/books?${query}`);
+      setBooks(res.data);
+    } catch (err) {
+      console.error("Error fetching books:", err);
+    }
+  };
+
+  // 🔹 Fetch Categories
+  const fetchCategories = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/books/categories");
+      setCategories(res.data);
+    } catch (err) {
+      console.error("Error fetching categories:", err);
+    }
+  };
+
   useEffect(() => {
-    API.get("/books")
-      .then((res) => setBooks(res.data))
-      .catch((err) => console.error("Error fetching books:", err));
+    fetchBooks();
+    fetchCategories();
   }, []);
 
-  // ✅ Function to open PDF properly in new tab
-  const openPDF = (fileUrl) => {
-    if (!fileUrl) {
-      alert("No file available for this book!");
-      return;
-    }
-
-    // Ensure the URL has correct backend path
-    const fullUrl = fileUrl.startsWith("http")
-      ? fileUrl
-      : `http://localhost:5000${fileUrl}`;
-
-    window.open(fullUrl, "_blank", "noopener,noreferrer");
+  // 🔹 Handle Filter Changes
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    const newFilters = { ...filters, [name]: value };
+    setFilters(newFilters);
+    fetchBooks(newFilters);
   };
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-2xl font-semibold text-blue-700">Available Books</h3>
-        <Link
-          to="/subscribe"
-          className="text-sm text-blue-600 hover:underline font-medium"
+      <h1 className="text-3xl font-bold text-blue-700 mb-4">📖 Explore Books</h1>
+
+      {/* 🔍 Filters Section */}
+      <div className="flex flex-wrap gap-4 mb-6">
+        <input
+          type="text"
+          name="title"
+          placeholder="Search by title"
+          value={filters.title}
+          onChange={handleChange}
+          className="border p-2 rounded w-full sm:w-1/3"
+        />
+        <input
+          type="text"
+          name="author"
+          placeholder="Search by author"
+          value={filters.author}
+          onChange={handleChange}
+          className="border p-2 rounded w-full sm:w-1/3"
+        />
+        <select
+          name="category"
+          value={filters.category}
+          onChange={handleChange}
+          className="border p-2 rounded w-full sm:w-1/3"
         >
-          Get Subscription
-        </Link>
+          <option value="">All Categories</option>
+          {categories.map((cat, i) => (
+            <option key={i} value={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* 📚 Books Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
         {books.length === 0 ? (
-          <p className="text-gray-500 italic">No books available yet.</p>
+          <p className="text-gray-500">No books found...</p>
         ) : (
-          books.map((b) => (
-            <div
-              key={b.book_id}
-              className="border rounded-xl shadow hover:shadow-lg p-4 bg-white transition"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-14 h-20 bg-blue-100 rounded-md flex items-center justify-center text-blue-700 font-bold text-xl">
-                  {(b.title || "B").charAt(0)}
-                </div>
-
-                <div className="flex-1">
-                  <h4 className="font-semibold text-lg text-gray-800">
-                    {b.title}
-                  </h4>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {b.description?.slice(0, 100) || "No description available."}
-                  </p>
-
-                  <div className="mt-3 flex items-center gap-3">
-                    <Link
-                      to={`/books/${b.book_id}`}
-                      className="text-sm bg-blue-50 text-blue-700 px-3 py-1 rounded-lg hover:bg-blue-100"
-                    >
-                      View Details
-                    </Link>
-
-                    <button
-                      onClick={() => openPDF(b.file_url)}
-                      className="text-sm border border-blue-700 text-blue-700 px-3 py-1 rounded-lg hover:bg-blue-700 hover:text-white transition"
-                    >
-                      Open PDF
-                    </button>
-                  </div>
-                </div>
-              </div>
+          books.map((book) => (
+            <div key={book.book_id} className="border p-4 rounded shadow bg-white">
+              <h3 className="text-lg font-semibold">{book.title}</h3>
+              <p className="text-sm text-gray-700">{book.author}</p>
+              <p className="text-xs text-gray-500 mb-2">{book.category}</p>
+              <p className="text-sm mb-3">{book.description?.slice(0, 80)}...</p>
+              <Link
+                to={`http://localhost:5000${book.file_url}`}
+                target="_blank"
+                className="text-blue-600 underline"
+              >
+                View / Download
+              </Link>
             </div>
           ))
         )}

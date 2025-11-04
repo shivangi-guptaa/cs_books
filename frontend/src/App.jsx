@@ -8,6 +8,7 @@ import BookDetail from './pages/BookDetail'
 import Subscribe from './pages/Subscribe'
 import Nav from './components/Nav'
 import AdminDashboard from "./pages/adminDashboard";
+import MyProfile from "./pages/myProfile";
 
 
 
@@ -20,11 +21,14 @@ export default function App(){
           <Route path='/' element={<Home/>} />
           <Route path='/login' element={<Login/>} />
           <Route path='/signup' element={<Register/>} />
-           <Route path='/register' element={<Register/>} />
+          <Route path='/register' element={<Register/>} />
           <Route path='/books' element={<Books/>} />
           <Route path='/books/:id' element={<BookDetail/>} />
           <Route path='/subscribe' element={<Subscribe/>} />
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/profile" element={<MyProfile />} />
+
+
         </Routes>
       </main>
       <footer className="bg-white/60 border-t py-4">
